@@ -1,0 +1,348 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>DCS Project Tracker</title>
+<meta name="description" content="Sales project and order tracker with one tab per deal, synced across devices.">
+<meta name="theme-color" content="#101418">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="DCS Tracker">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: calm working tool, a sales desk's order docket
+   IDEA: manila job files with tabs, one per deal, the open one on the desk
+   PICTURE: the open file itself: stage rail, line items, log, Claude shortcuts
+   COLOUR and TYPE: white, ink #101418, slate, one yellow slab for the current stage and key figure; Manrope
+   LAYOUT: tabs across the top, file left, log and actions right, stacked under 900px */
+:root{color-scheme:light dark;--bg:light-dark(#fff,#101418);--ink:light-dark(#101418,#e9edf0);--mute:light-dark(#5b6773,#9aa6b2);--line:light-dark(#e2e6ea,#27313b);--panel:light-dark(#f4f6f8,#161e26);--y:#ffd84a;--yi:#101418;--acc:light-dark(#1d4ed8,#8fb0ff);--ok:#2f9e5b;--warn:#d97706}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,-apple-system,"Segoe UI",sans-serif;overflow-x:clip;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,select,textarea{font:inherit;color:inherit}button{cursor:pointer}
+:focus-visible{outline:2px solid var(--acc);outline-offset:2px}
+.scroll{overflow-x:auto}.empty{color:var(--mute);font-size:14px}
+a{color:var(--acc)}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+.top{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:8px 20px;padding:20px max(4vw,16px) 12px}
+.top h1{margin:0;font-size:clamp(28px,4vw,38px);line-height:1.05;font-weight:800;letter-spacing:-.02em}
+.top p{margin:4px 0 0;color:var(--mute);font-size:14px}
+.sync{font-size:13px;color:var(--mute);display:flex;align-items:center;gap:8px;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 14px;min-height:40px;font-weight:700}
+.sync i{width:8px;height:8px;border-radius:50%;background:#9aa6b2;flex:none}
+.sync.ok i{background:var(--ok)}.sync.warn i{background:var(--warn)}
+.tabs{display:flex;gap:4px;padding:6px max(4vw,16px) 0;border-bottom:1px solid var(--line);position:sticky;top:0;background:var(--bg);z-index:5}
+.tab{flex:none;border:1px solid transparent;border-bottom:0;background:none;padding:10px 14px;min-height:44px;border-radius:10px 10px 0 0;color:var(--mute);font-weight:700;font-size:14px;max-width:230px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;margin-bottom:-1px}
+.tab[aria-selected=true]{background:var(--panel);border-color:var(--line);color:var(--ink)}
+.tab .dot{display:inline-block;width:8px;height:8px;border-radius:2px;margin-right:8px;vertical-align:1px}
+.tab.add{color:var(--acc)}
+main{padding:20px max(4vw,16px) 56px;max-width:1320px;margin:0 auto}
+.pv{display:grid;grid-template-columns:minmax(0,1.55fr) minmax(0,1fr);gap:20px;align-items:start}
+@media(max-width:900px){.pv{grid-template-columns:minmax(0,1fr)}}
+.card{border:1px solid var(--line);border-radius:14px;padding:18px;background:var(--bg)}
+.card+.card{margin-top:16px}
+h2{font-size:20px;line-height:1.15;margin:0 0 12px;font-weight:800}
+.name{font-size:clamp(24px,3.4vw,34px);font-weight:800;line-height:1.1;border:1px solid transparent;border-radius:10px;background:none;width:100%;padding:4px 6px;margin-left:-6px;letter-spacing:-.02em}
+.name:hover,.name:focus{border-color:var(--line)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:12px 14px}
+label.f{display:block;font-size:13px;color:var(--mute);font-weight:700}
+.f input,.f select,.f textarea,.in{display:block;width:100%;margin-top:4px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--panel);color:var(--ink);font-size:16px;font-weight:500;min-height:44px}
+textarea{resize:vertical}
+.rail{display:flex;gap:6px;padding:10px 0 4px}
+.st{flex:none;border:1px solid var(--line);background:var(--bg);border-radius:999px;padding:8px 13px;font-size:13px;font-weight:700;min-height:40px;color:var(--mute)}
+.st.done{color:var(--ink);background:var(--panel)}
+.st.cur{background:var(--y);color:var(--yi);border-color:var(--y)}
+.next{background:var(--y);color:var(--yi);border-radius:12px;padding:12px 16px;margin:12px 0 16px}
+.next label{font-size:13px;font-weight:800;display:block}
+.next input{width:100%;border:0;background:transparent;font-size:18px;font-weight:700;padding:4px 0;color:var(--yi);min-height:40px}
+.next input::placeholder{color:#5a4b00}
+.btn{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:10px 14px;min-height:44px;font-weight:700;font-size:14px;text-align:left}
+.btn.pri{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.ghost{background:none;color:var(--mute)}
+.btn.full{width:100%}
+.acts{display:grid;gap:8px}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.x{border:0;background:none;color:var(--mute);width:40px;height:40px;border-radius:8px;font-size:20px}
+.x:hover{background:var(--panel)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th{text-align:left;font-size:12px;color:var(--mute);font-weight:700;padding:6px;border-bottom:1px solid var(--line)}
+td{padding:4px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+td input{width:100%;border:1px solid transparent;background:transparent;padding:8px 6px;border-radius:8px;min-height:40px;font-size:15px;color:var(--ink)}
+td input:hover,td input:focus{border-color:var(--line);background:var(--panel)}
+.num{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+td.num input{text-align:right}
+@media(min-width:601px){.it th:nth-child(1){width:38%}.it th:nth-child(2){width:9%}.it th:nth-child(3),.it th:nth-child(4){width:12%}.it th:nth-child(7){width:44px}}
+.tot td{font-weight:800;border-bottom:0;padding-top:10px}
+.note{font-size:13px;color:var(--mute);margin:8px 0 0}
+.log{list-style:none;margin:12px 0 0;padding:0}
+.log li{display:grid;grid-template-columns:104px minmax(0,1fr);gap:10px;padding:9px 0;border-top:1px solid var(--line);font-size:14px}
+.log time{color:var(--mute);font-size:13px;white-space:nowrap}
+.figs{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:12px;margin-bottom:16px}
+.kf{border:1px solid var(--line);border-radius:14px;padding:16px}
+.kf.hl{background:var(--y);color:var(--yi);border-color:var(--y)}
+.kf b{display:block;font-size:clamp(24px,3vw,32px);font-weight:800;line-height:1.1;font-variant-numeric:tabular-nums}
+.kf span{font-size:13px;font-weight:700}
+.ov tr.go{cursor:pointer}.ov tr.go:hover td,.ov tr.go:focus td{background:var(--panel)}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12px;font-weight:800;background:var(--y);color:var(--yi);white-space:nowrap}
+.pill.won{background:#d6f3e1;color:#14532d}.pill.lost{background:var(--panel);color:var(--mute)}.pill.hold{background:#fde7c7;color:#7c3d00}
+.late{color:#c2410c;font-weight:800}
+.toast{position:fixed;left:50%;bottom:calc(20px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:var(--bg);padding:10px 16px;border-radius:10px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:opacity .2s;z-index:20;max-width:90vw}
+.toast.on{opacity:1}
+dialog{border:1px solid var(--line);border-radius:16px;padding:0;max-width:560px;width:calc(100% - 32px);background:var(--bg);color:var(--ink)}
+dialog::backdrop{background:rgba(16,20,24,.5)}
+.dl{padding:20px}.dl h2{margin-bottom:6px}
+.dl ol{padding-left:20px;margin:8px 0 14px;font-size:15px}.dl li{margin:4px 0}
+.dl hr{border:0;border-top:1px solid var(--line);margin:18px 0}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute);font-size:12px;font-weight:700;padding-top:10px}.stack td:empty{display:none}.log li{grid-template-columns:1fr;gap:2px}}
+</style></head><body>
+
+<header class="top"><div><h1>Project tracker</h1><p>Every deal in its own file. Data Capture Systems sales.</p></div><button class="sync" id="sync" aria-haspopup="dialog"><i></i><span>Saved on this device</span></button></header>
+<nav class="tabs scroll" id="tabs" role="tablist"></nav>
+<main id="view"><p class="empty">Loading</p></main>
+<div class="toast" id="toast" role="status"></div>
+
+<dialog id="dlg"><div class="dl">
+  <h2>Sync and backup</h2>
+  <p class="empty" id="dStat">Not connected. Projects are saved on this device only.</p>
+  <h3 style="font-size:16px;margin:16px 0 0">Sync phone and laptop for free with GitHub</h3>
+  <ol>
+    <li><a href="https://github.com/settings/tokens/new?scopes=gist&description=DCS%20Project%20Tracker" target="_blank" rel="noopener">Open GitHub's token page</a> (signed in as you).</li>
+    <li>Only <b>gist</b> is ticked. Set Expiration to <b>No expiration</b>, then click <b>Generate token</b> and copy it.</li>
+    <li>Paste it below and tap Connect. Do the same on every device with the same token.</li>
+  </ol>
+  <label class="f">GitHub token<input id="tok" type="password" autocomplete="off" spellcheck="false" placeholder="ghp_..."></label>
+  <div class="row" style="margin-top:10px"><button class="btn pri" id="conn">Connect</button><button class="btn" id="syncNow">Sync now</button><button class="btn ghost" id="disc">Disconnect</button></div>
+  <p class="note">Your projects are stored in a secret gist on your own GitHub account. The token stays on this device.</p>
+  <hr>
+  <h3 style="font-size:16px;margin:0 0 8px">Backup</h3>
+  <div class="row"><button class="btn" id="exp">Download backup</button><label class="btn" for="imp" style="cursor:pointer">Restore from backup</label><input id="imp" type="file" accept="application/json,.json" hidden></div>
+  <hr>
+  <h3 style="font-size:16px;margin:0 0 8px">Install as an app</h3>
+  <p class="note" style="margin:0">iPhone: Safari, Share, Add to Home Screen. Android: Chrome menu, Install app. Laptop or iMac: Chrome or Edge, install icon at the right of the address bar.</p>
+  <div class="row" style="margin-top:18px;justify-content:flex-end"><button class="btn" id="close">Close</button></div>
+</div></dialog>
+
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+<script>
+{
+const ST=["Enquiry","Clarifying","Supplier quote","Quote sent","Follow up","PO received","Ordered","Delivered","Invoiced","Paid"];
+const STATUS=["Open","On hold","Won","Lost"];
+const CLAUDE="https://claude.ai/new?q=";
+const $=s=>document.querySelector(s);
+const esc=v=>String(v??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pad=n=>String(n).padStart(2,"0");
+const today=()=>{const d=new Date();return d.getFullYear()+"-"+pad(d.getMonth()+1)+"-"+pad(d.getDate())};
+const stamp=()=>{const d=new Date();return today()+" "+pad(d.getHours())+":"+pad(d.getMinutes())};
+const ymd=s=>{const a=String(s||"").slice(0,10).split("-").map(Number);return a.length===3&&a[2]?new Date(a[0],a[1]-1,a[2]):null};
+const fmtD=s=>{const d=ymd(s);return d?d.toLocaleDateString("en-GB",{day:"numeric",month:"short"}):esc(s)};
+const daysTo=s=>{const d=ymd(s);if(!d)return null;const t=new Date();t.setHours(0,0,0,0);return Math.round((d-t)/864e5)};
+const num=v=>{const n=parseFloat(String(v??"").replace(/,/g,""));return isFinite(n)?n:0};
+const money=n=>(Number(n)||0).toLocaleString("en-US",{minimumFractionDigits:2,maximumFractionDigits:2});
+const aed=n=>"AED "+money(n);
+const uid=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,7);
+const pct=(s,c)=>s?Math.round((s-c)/s*1000)/10+"%":"";
+const toast=t=>{const e=$("#toast");e.textContent=t;e.classList.add("on");clearTimeout(toast.h);toast.h=setTimeout(()=>e.classList.remove("on"),2600)};
+
+/* ---------- data ---------- */
+const KEY="dcs-tracker-v1",SKEY="dcs-sync-v1";
+let D={projects:{},deleted:{}},S={token:"",gistId:""},cur="ov";
+const SEED={};
+try{const r=JSON.parse(localStorage.getItem(KEY)||"null");if(r&&r.projects)D={projects:r.projects,deleted:r.deleted||{}};else D.projects=JSON.parse(JSON.stringify(SEED))}catch(e){D.projects=JSON.parse(JSON.stringify(SEED))}
+try{S=Object.assign(S,JSON.parse(localStorage.getItem(SKEY)||"{}"))}catch(e){}
+try{cur=localStorage.getItem("dcs-tab")||"ov"}catch(e){}
+const P=()=>D.projects;
+const persist=()=>{try{localStorage.setItem(KEY,JSON.stringify(D))}catch(e){toast("Could not save on this device")}};
+const order=()=>Object.keys(P()).sort((a,b)=>(P()[a].created||0)-(P()[b].created||0));
+const sellTotal=p=>(p.items||[]).reduce((s,i)=>s+num(i.q)*num(i.sell),0);
+const projValue=p=>sellTotal(p)||num(p.value);
+
+function save(pid){if(P()[pid])P()[pid].updated=Date.now();persist();queueSync()}
+function remove(pid){delete P()[pid];D.deleted[pid]=Date.now();persist();queueSync()}
+function addLog(pid,t){const p=P()[pid];p.log=[{ts:stamp(),t},...(p.log||[])].slice(0,300)}
+
+/* ---------- GitHub gist sync ---------- */
+const GH="https://api.github.com",DESC="DCS Project Tracker data",FILE="tracker.json";
+let syncing=false,again=false,syncT=0;
+const setSync=(c,t)=>{const s=$("#sync");s.className="sync "+c;s.querySelector("span").textContent=t;const d=$("#dStat");if(d)d.textContent=t};
+async function gh(path,opt={}){
+  const h={"Authorization":"Bearer "+S.token,"Accept":"application/vnd.github+json"};if(opt.body)h["Content-Type"]="application/json";
+  const r=await fetch(GH+path,Object.assign({},opt,{headers:h,cache:"no-store"}));
+  if(r.status===401)throw new Error("GitHub did not accept the token");
+  if(!r.ok)throw new Error("GitHub error "+r.status);
+  return r.json();
+}
+async function findGist(){for(let pg=1;pg<=5;pg++){const l=await gh("/gists?per_page=100&page="+pg);const g=l.find(x=>x.description===DESC&&x.files&&x.files[FILE]);if(g)return g.id;if(l.length<100)break}return ""}
+function merge(R){
+  let changed=false;const rp=(R&&R.projects)||{},rd=(R&&R.deleted)||{};
+  for(const [id,ts] of Object.entries(rd))if(!D.deleted[id]||ts>D.deleted[id])D.deleted[id]=ts;
+  for(const [id,p] of Object.entries(rp)){const l=P()[id];if(!l||(p.updated||0)>(l.updated||0)){P()[id]=p;changed=true}}
+  for(const [id,ts] of Object.entries(D.deleted))if(P()[id]&&(P()[id].updated||0)<=ts){delete P()[id];changed=true}
+  return changed;
+}
+async function syncNow(){
+  if(!S.token){setSync("","Saved on this device only");return}
+  if(syncing){again=true;return}syncing=true;setSync("","Syncing");
+  try{
+    if(!S.gistId){S.gistId=await findGist();if(!S.gistId){const g=await gh("/gists",{method:"POST",body:JSON.stringify({description:DESC,public:false,files:{[FILE]:{content:JSON.stringify(D)}}})});S.gistId=g.id}localStorage.setItem(SKEY,JSON.stringify(S))}
+    const g=await gh("/gists/"+S.gistId);const f=g.files&&g.files[FILE];
+    let txt=f?f.content:"{}";if(f&&f.truncated){const r=await fetch(f.raw_url,{cache:"no-store"});txt=await r.text()}
+    let R={};try{R=JSON.parse(txt||"{}")}catch(e){}
+    if(merge(R)){persist();refreshAll()}
+    await gh("/gists/"+S.gistId,{method:"PATCH",body:JSON.stringify({files:{[FILE]:{content:JSON.stringify(D)}}})});
+    const d=new Date();setSync("ok","Synced "+pad(d.getHours())+":"+pad(d.getMinutes()));
+  }catch(e){setSync("warn",(e&&e.message)||"Sync failed");if(String(e&&e.message).includes("404")){S.gistId="";try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(x){}}}
+  finally{syncing=false;if(again){again=false;queueSync()}}
+}
+function queueSync(){if(!S.token){setSync("","Saved on this device only");return}setSync("","Changes waiting to sync");clearTimeout(syncT);syncT=setTimeout(syncNow,2500)}
+
+/* ---------- Claude shortcuts ---------- */
+function summary(p){
+  const its=(p.items||[]).map(i=>`  ${i.d}: qty ${i.q}, cost AED ${money(i.cost)}, sell AED ${money(i.sell)}`).join("\n");
+  const log=(p.log||[]).slice(0,8).map(l=>`  ${l.ts}: ${l.t}`).join("\n");
+  return `Project: ${p.name}\nClient: ${p.client||"-"}\nContact: ${[p.contact,p.phone,p.email].filter(Boolean).join(", ")||"-"}\nRef: ${p.ref||"-"}\nSupplier: ${p.supplier||"-"}\nStage: ${ST[p.stage]||""} | Status: ${p.status}\nDue: ${p.due||"-"}\nNext action: ${p.next||"-"}\nValue: ${aed(projValue(p))}\nItems:\n${its||"  none"}\nNotes: ${p.notes||"-"}\nRecent log:\n${log||"  none"}`;
+}
+const INTRO=`I'm Ranjani Elango, Account Manager at Data Capture Systems (DCS) in the UAE, selling Zebra, Honeywell and Datalogic barcode, mobile computing, printing and RFID products. Today is ${today()}. Be concise and blunt, use bullet points, no em dashes or hyphens. Emails should be formal but warm and signed Ranjani Elango, Account Manager, Data Capture Systems.`;
+function askClaude(text){
+  const full=INTRO+"\n\n"+text;
+  try{navigator.clipboard.writeText(full).catch(()=>{})}catch(e){}
+  window.open(CLAUDE+encodeURIComponent(full.slice(0,7000)),"_blank","noopener");
+  toast("Opening Claude. The details are also copied, paste them if needed.");
+}
+function weekly(){
+  const ids=order().filter(i=>P()[i].status!=="Lost");
+  return "Weekly update ("+fmtD(today())+")\n\n"+ids.map(i=>{const p=P()[i];return `• ${p.name} (${p.client||"client"}): ${p.status==="Open"?ST[p.stage]:p.status}. Next: ${p.next||"to be confirmed"}${p.due?" by "+fmtD(p.due):""}.`}).join("\n");
+}
+
+/* ---------- rendering ---------- */
+function renderTabs(){
+  const col=p=>p.status==="Won"?"var(--ok)":p.status==="Lost"?"var(--line)":p.status==="On hold"?"var(--warn)":"var(--acc)";
+  $("#tabs").innerHTML=`<button class="tab" role="tab" data-t="ov" aria-selected="${cur==="ov"}">Overview</button>`+
+    order().map(id=>`<button class="tab" role="tab" data-t="${esc(id)}" aria-selected="${cur===id}"><span class="dot" style="background:${col(P()[id])}"></span>${esc(P()[id].name||"Untitled")}</button>`).join("")+
+    `<button class="tab add" data-t="new">+ New project</button>`;
+  const a=$('#tabs [aria-selected="true"]'),n=$("#tabs");if(a&&(a.offsetLeft<n.scrollLeft||a.offsetLeft+a.offsetWidth>n.scrollLeft+n.clientWidth))n.scrollLeft=a.offsetLeft-20;
+}
+function openTab(t){if(t!=="ov"&&!P()[t])t="ov";cur=t;try{localStorage.setItem("dcs-tab",t)}catch(e){}renderTabs();t==="ov"?renderOverview():renderProject();window.scrollTo(0,0)}
+function refreshAll(){renderTabs();if(cur==="ov")patchOverview();else if(P()[cur])patchProject();else openTab("ov")}
+function newProject(){
+  const id=uid();
+  P()[id]={name:"New project",client:"",contact:"",phone:"",email:"",ref:"",stage:0,status:"Open",value:0,due:"",next:"",supplier:"",notes:"",items:[],log:[{ts:stamp(),t:"Project created"}],created:Date.now(),updated:Date.now()};
+  save(id);openTab(id);setTimeout(()=>{const n=$("#f-name");if(n){n.focus();n.select()}},60);
+}
+const fld=(k,l,t="text")=>`<label class="f">${l}<input id="f-${k}" data-k="${k}" type="${t}" value="${esc(P()[cur][k]??"")}"${t==="number"?' inputmode="decimal" step="any"':""}${t==="tel"?' inputmode="tel"':""}></label>`;
+function renderProject(){
+  const p=P()[cur];
+  $("#view").innerHTML=`<div class="pv"><div>
+  <section class="card">
+    <input class="name" id="f-name" data-k="name" value="${esc(p.name)}" aria-label="Project name">
+    <div class="rail scroll" id="rail" aria-label="Order stage"></div>
+    <div class="next"><label for="f-next">Next action</label><input id="f-next" data-k="next" value="${esc(p.next)}" placeholder="What has to happen next?"></div>
+    <div class="grid">${fld("client","Client")}${fld("contact","Contact person")}${fld("phone","Phone","tel")}${fld("email","Email","email")}${fld("ref","Ref or RFQ no.")}${fld("supplier","Supplier")}${fld("due","Due date","date")}${fld("value","Deal value in AED (if no items)","number")}
+      <label class="f">Status<select id="f-status" data-k="status">${STATUS.map(s=>`<option${p.status===s?" selected":""}>${s}</option>`).join("")}</select></label></div>
+  </section>
+  <section class="card"><div class="row" style="justify-content:space-between"><h2 style="margin:0">Line items</h2><button class="btn" id="addItem">+ Add item</button></div><div id="items" style="margin-top:10px"></div><p class="note">Prices are per unit in AED, excluding VAT. Margin is profit as a share of the selling price.</p></section>
+  <section class="card"><label class="f">Notes<textarea id="f-notes" data-k="notes" rows="5">${esc(p.notes)}</textarea></label>
+    <div class="row" style="margin-top:14px;justify-content:flex-end"><button class="btn ghost" id="del">Delete project</button></div></section>
+  </div><div>
+  <section class="card"><h2>Ask Claude</h2><div class="acts">
+    <button class="btn pri full" data-ask="What should I do next on this deal to close it? Be specific.">What should I do next?</button>
+    <button class="btn full" data-ask="Draft a short, polite follow up email to the client for this deal.">Draft a follow up email</button>
+    <button class="btn full" data-ask="Draft a short WhatsApp follow up to the client for this deal.">Draft a WhatsApp follow up</button>
+    <button class="btn full" data-ask="Write a short status update on this deal for my boss.">Update for my boss</button>
+    <button class="btn full" data-ask="">Ask anything about this deal</button>
+    <button class="btn ghost full" id="copySum">Copy project summary</button>
+  </div></section>
+  <section class="card"><h2>Activity log</h2><div class="row"><input class="in" id="logIn" placeholder="What happened? e.g. Called client, asked for the PO" style="flex:1;margin:0;min-width:180px" aria-label="New log entry"><button class="btn pri" id="logAdd">Add</button></div><ul class="log" id="log"></ul></section>
+  </div></div>`;
+  renderRail();renderItems();renderLog();
+}
+function patchProject(){
+  const p=P()[cur];if(!p){openTab("ov");return}
+  document.querySelectorAll("#view [data-k]").forEach(el=>{if(el===document.activeElement)return;const v=String(p[el.dataset.k]??"");if(el.value!==v)el.value=v});
+  renderRail();renderLog();const it=$("#items");if(it&&!it.contains(document.activeElement))renderItems();
+}
+function renderRail(){
+  const p=P()[cur],el=$("#rail");if(!el||!p)return;
+  el.innerHTML=ST.map((s,i)=>`<button class="st${i<p.stage?" done":""}${i===p.stage?" cur":""}" data-st="${i}" aria-pressed="${i===p.stage}">${i+1}. ${s}</button>`).join("");
+  const c=el.querySelector(".cur");if(c)el.scrollLeft=Math.max(0,c.offsetLeft-el.clientWidth/2+c.offsetWidth/2);
+}
+function renderItems(){
+  const p=P()[cur],el=$("#items");if(!el||!p)return;const its=p.items||[];
+  if(!its.length){el.innerHTML='<p class="empty">No items yet. Add the products, quantities, supplier cost and your selling price.</p>';return}
+  el.innerHTML=`<table class="stack it"><thead><tr><th>Description</th><th class="num">Qty</th><th class="num">Cost</th><th class="num">Sell</th><th class="num">Line total</th><th class="num">Margin</th><th></th></tr></thead><tbody>${its.map((it,i)=>`<tr><td><input data-i="${i}:d" value="${esc(it.d)}" aria-label="Description"></td><td class="num"><input data-i="${i}:q" inputmode="decimal" value="${esc(it.q)}" aria-label="Quantity"></td><td class="num"><input data-i="${i}:cost" inputmode="decimal" value="${esc(it.cost)}" aria-label="Cost per unit"></td><td class="num"><input data-i="${i}:sell" inputmode="decimal" value="${esc(it.sell)}" aria-label="Selling price per unit"></td><td class="num" id="lt${i}"></td><td class="num" id="mg${i}"></td><td><button class="x" data-rm="${i}" aria-label="Remove item">×</button></td></tr>`).join("")}</tbody><tfoot><tr class="tot"><td>Total</td><td></td><td class="num" id="tc"></td><td></td><td class="num" id="ts"></td><td class="num" id="tm"></td><td></td></tr></tfoot></table>`;
+  totals();
+}
+function totals(){
+  const its=(P()[cur]&&P()[cur].items)||[];let c=0,s=0;
+  its.forEach((it,i)=>{const lc=num(it.q)*num(it.cost),ls=num(it.q)*num(it.sell);c+=lc;s+=ls;const a=$("#lt"+i),m=$("#mg"+i);if(a)a.textContent=money(ls);if(m)m.textContent=pct(ls,lc)});
+  const set=(id,v)=>{const e=$(id);if(e)e.textContent=v};set("#tc","Cost "+aed(c));set("#ts",aed(s));set("#tm",pct(s,c));
+}
+function renderLog(){
+  const el=$("#log");if(!el||!P()[cur])return;const l=P()[cur].log||[];
+  el.innerHTML=l.length?l.map(x=>`<li><time>${fmtD(x.ts)} ${esc(String(x.ts||"").slice(11,16))}</time><span>${esc(x.t)}</span></li>`).join(""):'<li class="empty">Nothing logged yet.</li>';
+}
+function renderOverview(){
+  $("#view").innerHTML=`<div class="pv"><div><div class="figs" id="figs"></div><section class="card"><h2>All projects</h2><div id="ovt"></div></section></div><div>
+  <section class="card"><h2>Ask Claude</h2><div class="acts">
+    <button class="btn pri full" data-askall="Look at all my deals below. What needs my attention today, in priority order?">What needs my attention today?</button>
+    <button class="btn full" data-askall="Write my weekly sales update email for my boss from the deals below.">Weekly update email for my boss</button>
+    <button class="btn full" data-askall="">Ask anything about all deals</button>
+    <button class="btn ghost full" id="copyWeek">Copy a quick weekly update</button>
+  </div></section></div></div>`;
+  patchOverview();
+}
+function patchOverview(){
+  const ids=order(),act=ids.filter(i=>P()[i].status==="Open"||P()[i].status==="On hold");
+  const pipe=act.reduce((s,i)=>s+projValue(P()[i]),0),due=act.filter(i=>{const d=daysTo(P()[i].due);return d!==null&&d<=7}).length,won=ids.filter(i=>P()[i].status==="Won").length;
+  const f=$("#figs");if(f)f.innerHTML=`<div class="kf hl"><b>${aed(pipe)}</b><span>Open pipeline across ${act.length} project${act.length===1?"":"s"}</span></div><div class="kf"><b>${due}</b><span>Due within 7 days or late</span></div><div class="kf"><b>${won}</b><span>Won</span></div>`;
+  const el=$("#ovt");if(!el)return;
+  if(!ids.length){el.innerHTML='<p class="empty">No projects yet. Tap “+ New project” to start one.</p>';return}
+  el.innerHTML=`<table class="stack ov"><thead><tr><th>Project</th><th>Stage</th><th>Next action</th><th>Due</th><th class="num">Value</th></tr></thead><tbody>${ids.map(i=>{const p=P()[i],d=daysTo(p.due),late=d!==null&&d<0&&p.status==="Open";const cls=p.status==="Won"?"won":p.status==="Lost"?"lost":p.status==="On hold"?"hold":"";return `<tr class="go" data-go="${esc(i)}" tabindex="0"><td><b>${esc(p.name)}</b><br><span class="empty">${esc(p.client)}</span></td><td><span class="pill ${cls}">${esc(p.status==="Open"?(ST[p.stage]||""):p.status)}</span></td><td>${esc(p.next)}</td><td class="${late?"late":""}">${p.due?fmtD(p.due)+(late?" (late)":""):""}</td><td class="num">${aed(projValue(p))}</td></tr>`}).join("")}</tbody></table>`;
+}
+function addFromLog(){const i=$("#logIn");if(!i||!P()[cur])return;const v=i.value.trim();if(!v)return;addLog(cur,v);save(cur);i.value="";renderLog()}
+const copy=t=>{try{navigator.clipboard.writeText(t).then(()=>toast("Copied"),()=>toast("Copy blocked"))}catch(e){toast("Copy blocked")}};
+
+/* ---------- events ---------- */
+$("#tabs").addEventListener("click",e=>{const b=e.target.closest(".tab");if(!b)return;b.dataset.t==="new"?newProject():openTab(b.dataset.t)});
+$("#view").addEventListener("change",e=>{
+  const t=e.target,k=t.dataset.k,p=P()[cur];if(!p)return;
+  if(k){const v=k==="value"?num(t.value):t.value,old=p[k];p[k]=v;if(k==="status"&&old!==v)addLog(cur,"Status set to "+v);save(cur);if(k==="name"||k==="status")renderTabs();if(k==="status")renderLog();return}
+  if(t.dataset.i){const[i,f]=t.dataset.i.split(":"),it=(p.items||[])[+i];if(it){it[f]=f==="d"?t.value:num(t.value);save(cur);totals()}}
+});
+$("#view").addEventListener("click",e=>{
+  const t=e.target,p=P()[cur];
+  const st=t.closest("[data-st]");if(st&&p){const i=+st.dataset.st;if(i!==p.stage){p.stage=i;addLog(cur,"Stage set to "+ST[i]);save(cur);renderRail();renderLog()}return}
+  if(t.id==="addItem"&&p){p.items=[...(p.items||[]),{d:"",q:1,cost:0,sell:0}];save(cur);renderItems();const ins=document.querySelectorAll('#items input[data-i$=":d"]');if(ins.length)ins[ins.length-1].focus();return}
+  const rm=t.closest("[data-rm]");if(rm&&p){p.items.splice(+rm.dataset.rm,1);save(cur);renderItems();return}
+  if(t.id==="logAdd"){addFromLog();return}
+  if(t.id==="del"){if(t.dataset.c){remove(cur);openTab("ov")}else{t.dataset.c="1";t.textContent="Tap again to delete for good";t.classList.add("pri");setTimeout(()=>{if(t.isConnected){delete t.dataset.c;t.textContent="Delete project";t.classList.remove("pri")}},4000)}return}
+  const go=t.closest("tr[data-go]");if(go){openTab(go.dataset.go);return}
+  const ask=t.closest("[data-ask]");if(ask&&p){askClaude("Here is one of my deals:\n\n"+summary(p)+"\n\n"+(ask.dataset.ask||"My question: "));return}
+  const aa=t.closest("[data-askall]");if(aa){askClaude("Here are all my deals:\n\n"+order().map(i=>summary(P()[i])).join("\n\n---\n\n")+"\n\n"+(aa.dataset.askall||"My question: "));return}
+  if(t.id==="copySum"&&p){copy(summary(p));return}
+  if(t.id==="copyWeek"){copy(weekly());return}
+});
+$("#view").addEventListener("keydown",e=>{
+  if(e.target.id==="logIn"&&e.key==="Enter"){e.preventDefault();addFromLog()}
+  else if(e.key==="Enter"&&e.target.matches&&e.target.matches("tr[data-go]"))openTab(e.target.dataset.go);
+});
+const dlg=$("#dlg");
+$("#sync").addEventListener("click",()=>{$("#tok").value=S.token?"••••••••••••":"";dlg.showModal()});
+$("#close").addEventListener("click",()=>dlg.close());
+$("#conn").addEventListener("click",()=>{const v=$("#tok").value.trim();if(!v||v.startsWith("•")){toast("Paste your GitHub token first");return}S={token:v,gistId:""};try{localStorage.setItem(SKEY,JSON.stringify(S))}catch(e){}$("#tok").value="••••••••••••";syncNow()});
+$("#syncNow").addEventListener("click",()=>syncNow());
+$("#disc").addEventListener("click",()=>{S={token:"",gistId:""};try{localStorage.removeItem(SKEY)}catch(e){}$("#tok").value="";setSync("","Saved on this device only");toast("Sync turned off on this device")});
+$("#exp").addEventListener("click",()=>{const b=new Blob([JSON.stringify(D,null,2)],{type:"application/json"});const a=document.createElement("a");a.href=URL.createObjectURL(b);a.download="dcs-tracker-backup-"+today()+".json";document.body.appendChild(a);a.click();setTimeout(()=>{URL.revokeObjectURL(a.href);a.remove()},500)});
+$("#imp").addEventListener("change",async e=>{const f=e.target.files[0];if(!f)return;try{const R=JSON.parse(await f.text());if(!R.projects)throw 0;for(const p of Object.values(R.projects))p.updated=Date.now();merge(R);persist();refreshAll();queueSync();toast("Backup restored")}catch(x){toast("That file is not a tracker backup")}e.target.value=""});
+document.addEventListener("visibilitychange",()=>{if(document.visibilityState==="visible"&&S.token)syncNow()});
+setInterval(()=>{if(document.visibilityState==="visible"&&S.token&&!syncing)syncNow()},90000);
+if("serviceWorker" in navigator)navigator.serviceWorker.register("sw.js").catch(()=>{});
+
+const APP_VERSION="1.0.0";
+fetch("version.json",{cache:"no-store"}).then(r=>r.json()).then(v=>{if(v&&v.version&&v.version!==APP_VERSION){const b=$("#sync");b.className="sync warn";b.querySelector("span").textContent="Update ready, tap to refresh";b.onclick=()=>location.reload();}}).catch(()=>{});
+persist();openTab(cur);
+if(S.token)syncNow();else setSync("","Saved on this device only");
+}
+</script>
+</body></html>
